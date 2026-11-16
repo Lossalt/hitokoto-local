@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>一言 · 本地句库</title>
+<style>
+  :root {
+    --paper: #f7f4ee;
+    --card: #fffdf9;
+    --ink: #23201b;
+    --muted: #8d8577;
+    --line: #e7dfd0;
+    --accent: #9a5b32;
+    --accent-2: #7d4526;
+    --danger: #a8341f;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(60, 45, 25, .05), 0 18px 40px -28px rgba(60, 45, 25, .35);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 88% -12%, #efe3d0 0%, transparent 62%),
+      radial-gradient(800px 460px at -12% 6%, #f1ede3 0%, transparent 58%),
+      var(--paper);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code, .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+
+  /* 顶栏 */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 14px 32px;
+    border-bottom: 1px solid rgba(231, 223, 208, .9);
+    background: rgba(247, 244, 238, .86);
+    backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .mark {
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #b06f41, #7b4224);
+    color: #fff8ef;
+    font-family: "Songti SC", "Noto Serif SC", serif;
+    font-size: 22px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 8px 18px -10px rgba(90, 50, 20, .8);
+  }
+  .brand-text { min-width: 0; }
+  .brand-text h1 { margin: 0; font-size: 16px; letter-spacing: .05em; font-weight: 600; }
+  .brand-text p {
+    margin: 2px 0 0; font-size: 11.5px; color: var(--muted);
+    max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    direction: ltr;
+  }
+  .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  /* 按钮 */
+  button, .ghost, .primary {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 8px 14px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  button:hover { border-color: #d3c6b1; background: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .primary {
+    background: linear-gradient(180deg, #a9653a, #8c4f2a);
+    border-color: #8c4f2a;
+    color: #fff7ef;
+  }
+  .primary:hover { background: linear-gradient(180deg, #b47041, #95562e); border-color: #95562e; }
+  .ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .ghost:hover { background: rgba(80, 60, 35, .06); color: var(--ink); border-color: transparent; }
+  .small { padding: 5px 10px; font-size: 13px; border-radius: 8px; }
+  .danger:hover { color: var(--danger); background: rgba(168, 52, 31, .07); }
+
+  /* 口令条 */
+  .token-bar {
+    display: flex; gap: 8px; align-items: center;
+    width: 100%; padding: 4px 0 2px;
+  }
+  .token-bar input { flex: 1; max-width: 340px; }
+
+  /* 主体 */
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 32px 56px; display: flex; flex-direction: column; gap: 18px; }
+  .card {
+    background: rgba(255, 253, 249, .92);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+  }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .card-head h2 { margin: 0; font-size: 13px; letter-spacing: .08em; color: #6d6355; font-weight: 600; }
+  .hint { font-size: 12px; color: var(--muted); }
+
+  .overview { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: stretch; }
+
+  /* 调用地址 */
+  .address {
+    display: flex; align-items: center; gap: 10px;
+    background: #f4eee2;
+    border: 1px dashed #dccdb5;
+    border-radius: 12px;
+    padding: 9px 12px;
+  }
+  .address code { flex: 1; font-size: 13.5px; overflow-x: auto; white-space: nowrap; }
+  .icon-btn { padding: 4px 9px; font-size: 12px; border-radius: 8px; background: #fffdf9; flex: none; }
+
+  .snippets { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 7px; }
+  .snippets li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 12.5px; }
+  .snippets li > span { color: var(--muted); }
+  .snippets code {
+    background: #faf6ee; border: 1px solid #efe6d6; border-radius: 8px;
+    padding: 6px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 12.5px;
+  }
+  .try-row {
+    display: flex; align-items: center; gap: 14px;
+    margin-top: 15px; padding-top: 14px; border-top: 1px dashed var(--line);
+  }
+  .try-result {
+    margin: 0; flex: 1; min-width: 0; color: #6d6355;
+    font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+    font-size: 15px;
+  }
+  .try-result b { font-weight: 600; color: var(--ink); }
+
+  /* 概况 */
+  .total { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 16px; }
+  .total #total { font-family: "Songti SC", "Noto Serif SC", serif; font-size: 46px; line-height: 1; color: #3a2f24; }
+  .total em { font-style: normal; color: var(--muted); font-size: 13px; }
+  .type-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 11px; border-radius: 999px;
+    border: 1px solid var(--line); background: #fffdf9;
+    font-size: 12.5px; color: #6d6355;
+  }
+  .chip b { font-weight: 600; color: var(--ink); }
+  .chip.active { border-color: #c99a72; background: #f8e9db; color: #7b4224; }
+  .warning {
+    margin: 14px 0 0; padding: 8px 10px; border-radius: 8px;
+    background: #fdf1e3; color: #8a5227; font-size: 12.5px;
+  }
+
+  /* 句库表格 */
+  .library { padding: 0; overflow: hidden; }
+  .toolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 16px 20px; border-bottom: 1px solid var(--line);
+  }
+  .search { flex: 1; min-width: 200px; }
+  .toolbar input, .toolbar select {
+    font: inherit; color: var(--ink); background: #fff;
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+  }
+  .search input { width: 100%; }
+  .toolbar-actions { display: flex; gap: 8px; margin-left: auto; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th {
+    text-align: left; font-size: 11.5px; letter-spacing: .08em; color: var(--muted);
+    font-weight: 600; padding: 10px 16px; background: #fbf7f0;
+    border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  td { padding: 12px 16px; border-bottom: 1px solid #f1eadc; vertical-align: top; }
+  tbody tr:hover td { background: #fdfaf3; }
+  .col-id { width: 56px; color: var(--muted); font-family: ui-monospace, monospace; font-size: 12.5px; padding-top: 14px; }
+  .col-from { width: 210px; }
+  .col-type { width: 92px; }
+  .col-ops { width: 150px; white-space: nowrap; }
+  .sentence {
+    margin: 0; font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+    font-size: 15.5px; line-height: 1.65; color: #2b2620; word-break: break-word;
+  }
+  .sub { margin: 3px 0 0; font-size: 11.5px; color: #a89e8e; }
+  .from { color: #6d6355; font-size: 13px; word-break: break-word; }
+  .from-who { color: #a89e8e; font-size: 12px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+    background: #f1ece2; color: #6b6257;
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .t-a { color: #2563eb; background: #e8effd; }
+  .t-b { color: #7c3aed; background: #f1eaff; }
+  .t-c { color: #0e7490; background: #e2f4f8; }
+  .t-d { color: #9a5b32; background: #f7eadd; }
+  .t-e { color: #047857; background: #e3f5ec; }
+  .t-f { color: #57606a; background: #eef1f4; }
+  .t-g { color: #6b7280; background: #f1f2f4; }
+  .t-h { color: #be185d; background: #fce8f1; }
+  .t-i { color: #b91c1c; background: #fdeaea; }
+  .t-j { color: #c2410c; background: #fdeee2; }
+  .t-k { color: #4338ca; background: #eaeafd; }
+  .t-l { color: #0f766e; background: #e3f4f2; }
+  .row-ops { display: flex; gap: 4px; }
+  .row-ops button { white-space: nowrap; }
+  .empty-cell { text-align: center; padding: 46px 20px; color: var(--muted); font-size: 14px; }
+
+  .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; font-size: 13px; color: var(--muted); }
+  .pager-btns { display: flex; gap: 8px; }
+
+  .foot { text-align: center; font-size: 12px; color: #a89e8e; padding: 4px 8px 0; }
+  .foot code { font-size: 11.5px; }
+
+  /* 弹窗 */
+  dialog {
+    border: none; padding: 0; border-radius: 18px;
+    width: min(560px, calc(100vw - 28px));
+    background: #fffdf9; color: var(--ink);
+    box-shadow: 0 40px 90px -24px rgba(50, 35, 20, .5);
+  }
+  dialog::backdrop { background: rgba(40, 30, 20, .34); backdrop-filter: blur(3px); }
+  dialog form { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  dialog h2 { margin: 0; font-size: 18px; letter-spacing: .02em; }
+  dialog label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #6d6355; }
+  dialog input, dialog textarea, dialog select {
+    font: inherit; color: var(--ink); background: #fff;
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; width: 100%;
+  }
+  dialog textarea { resize: vertical; min-height: 84px; }
+  dialog textarea#fHitokoto { font-family: "Songti SC", "Noto Serif SC", serif; font-size: 15.5px; line-height: 1.7; }
+  dialog textarea#importText { font-family: ui-monospace, monospace; font-size: 13px; min-height: 200px; }
+  dialog input:focus, dialog textarea:focus, dialog select:focus {
+    outline: 2px solid rgba(154, 91, 50, .22); border-color: #bd8a62;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .import-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+  .import-row input[type="file"] { border: none; padding: 0; font-size: 12.5px; }
+  .mode { flex-direction: row !important; align-items: center; gap: 6px !important; white-space: nowrap; }
+  .mode input { width: auto; }
+  .import-result {
+    margin: 0; font-size: 13px; color: #2f6b4f;
+    background: #e9f5ee; border-radius: 8px; padding: 9px 11px;
+  }
+  .import-result.bad { color: #8a2a1a; background: #fbeae6; }
+
+  /* 提示 */
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; z-index: 100;
+    transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    background: #2b2620; color: #fdf9f2;
+    padding: 10px 18px; border-radius: 999px; font-size: 13.5px;
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .55);
+    transition: opacity .22s, transform .22s;
+    max-width: min(600px, 90vw); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { background: #8f2a1a; }
+
+  @media (max-width: 880px) {
+    .overview { grid-template-columns: 1fr; }
+    main { padding: 18px 16px 44px; }
+    .topbar { padding: 12px 16px; }
+    .brand-text p { max-width: 60vw; }
+    .col-from { width: 150px; }
+  }
+  @media (max-width: 640px) {
+    .col-from, .col-type { display: none; }
+    .toolbar-actions { margin-left: 0; width: 100%; }
+    .toolbar-actions button { flex: 1; }
+    .snippets li { grid-template-columns: 62px minmax(0, 1fr) auto; }
+    .try-row { flex-wrap: wrap; }
+    .grid2 { grid-template-columns: 1fr; }
+    .brand-text p { max-width: 46vw; }
+    th, td { padding-left: 12px; padding-right: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">言</div>
+    <div class="brand-text">
+      <h1>本地一言</h1>
+      <p id="dataFile">正在读取句库…</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="ghost small" id="baseBtn" hidden>改 API 地址</button>
+    <button class="ghost small" id="tokenToggle" hidden>管理口令</button>
+    <button class="ghost small" id="reloadBtn">刷新</button>
+  </div>
+  <form class="token-bar" id="tokenBar" hidden>
+    <input id="tokenInput" type="password" placeholder="输入 ADMIN_TOKEN" autocomplete="off" />
+    <button class="primary small" type="submit">保存口令</button>
+  </form>
+</header>
+
+<main>
+  <section class="overview">
+    <article class="card">
+      <div class="card-head">
+        <h2>调用地址</h2>
+        <span class="hint">博客里的一言 API 换成它即可</span>
+      </div>
+      <div class="address">
+        <code id="apiBase">…</code>
+        <button class="icon-btn" data-copy="apiBase">复制</button>
+      </div>
+      <ul class="snippets">
+        <li><span>随机一句</span><code data-snippet="/">…</code><button class="icon-btn" data-copy-snippet>复制</button></li>
+        <li><span>只要诗词</span><code data-snippet="/?c=i">…</code><button class="icon-btn" data-copy-snippet>复制</button></li>
+        <li><span>纯文本</span><code data-snippet="/?c=i&amp;encode=text">…</code><button class="icon-btn" data-copy-snippet>复制</button></li>
+      </ul>
+      <div class="try-row">
+        <button class="primary" id="tryBtn">试一下</button>
+        <p class="try-result" id="tryResult">点一下，从你的句库里随机取一句。</p>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>句库概况</h2>
+        <span class="hint" id="updatedHint"></span>
+      </div>
+      <div class="total"><span id="total">0</span><em>条句子</em></div>
+      <div class="type-chips" id="typeChips"></div>
+      <p class="warning" id="warnings" hidden></p>
+    </article>
+  </section>
+
+  <section class="card library">
+    <div class="toolbar">
+      <div class="search">
+        <input id="searchInput" type="search" placeholder="搜索句子、出处或作者" autocomplete="off" />
+      </div>
+      <select id="typeFilter" aria-label="按分类筛选">
+        <option value="">全部分类</option>
+      </select>
+      <div class="toolbar-actions">
+        <button class="primary" id="addBtn">+ 新增</button>
+        <button id="importBtn">导入</button>
+        <button id="exportBtn">导出</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-id">#</th>
+            <th>句子</th>
+            <th class="col-from">出处</th>
+            <th class="col-type">分类</th>
+            <th class="col-ops">操作</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span id="pagerInfo">—</span>
+      <div class="pager-btns">
+        <button class="ghost small" id="prevBtn">上一页</button>
+        <button class="ghost small" id="nextBtn">下一页</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    保存前会自动备份成 <code>data/hitokoto.json.bak</code>；直接改 JSON 文件也会自动热加载。
+  </footer>
+</main>
+
+<dialog id="editorDialog">
+  <form id="editorForm">
+    <h2 id="editorTitle">新增句子</h2>
+    <label>句子
+      <textarea id="fHitokoto" rows="3" maxlength="500" required placeholder="写点值得被看见的话……"></textarea>
+    </label>
+    <div class="grid2">
+      <label>分类
+        <select id="fType"></select>
+      </label>
+      <label>出处
+        <input id="fFrom" maxlength="200" placeholder="如：临江仙·送钱穆父" />
+      </label>
+    </div>
+    <label>作者
+      <input id="fWho" maxlength="200" placeholder="如：苏轼（可留空）" />
+    </label>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" data-close>取消</button>
+      <button type="submit" class="primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="importDialog">
+  <form id="importForm">
+    <h2>导入句子</h2>
+    <p class="hint" style="margin:0">支持数组或 <code>{ "items": [...] }</code>，也可以直接选导出的文件。</p>
+    <div class="import-row">
+      <input type="file" id="importFile" accept="application/json,.json" />
+      <label class="mode"><input type="radio" name="mode" value="merge" checked /> 合并（跳过重复）</label>
+      <label class="mode"><input type="radio" name="mode" value="replace" /> 覆盖（清空后导入）</label>
+    </div>
+    <textarea id="importText" rows="10" placeholder='[{"hitokoto":"……","type":"i","from":"……","from_who":"……"}]'></textarea>
+    <p class="import-result" id="importResult" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" class="ghost" data-close>取消</button>
+      <button type="submit" class="primary">开始导入</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const TYPE_NAMES = {
+    a: '动画', b: '漫画', c: '游戏', d: '文学', e: '原创', f: '来自网络',
+    g: '其他', h: '影视', i: '诗词', j: '网易云', k: '哲学', l: '抖机灵',
+  };
+  const FILE_PROTOCOL = location.protocol === 'file:';
+
+  const state = {
+    base: FILE_PROTOCOL ? (localStorage.getItem('hitokoto.base') || 'http://127.0.0.1:8787') : '',
+    token: localStorage.getItem('hitokoto.token') || '',
+    q: '',
+    type: '',
+    offset: 0,
+    limit: 20,
+    total: 0,
+    items: [],
+    meta: null,
+    editingId: null,
+  };
+
+  /* ---------- 小工具 ---------- */
+
+  function h(tag, props = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === null || value === undefined || value === false) continue;
+      if (key === 'class') el.className = value;
+      else if (key === 'text') el.textContent = value;
+      else if (key.startsWith('on')) el.addEventListener(key.slice(2).toLowerCase(), value);
+      else if (key === 'value') el.value = value;
+      else el.setAttribute(key, value);
+    }
+    for (const child of children.flat(Infinity)) {
+      if (child === null || child === undefined || child === false) continue;
+      el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return el;
+  }
+
+  let toastTimer = null;
+  function toast(message, kind = '') {
+    const el = $('toast');
+    el.textContent = message;
+    el.className = 'toast show' + (kind === 'error' ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast'; }, kind === 'error' ? 4200 : 2400);
+  }
+
+  async function copyText(value) {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = value;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    toast('已复制：' + value);
+  }
+
+  function apiRoot() {
+    return (state.base || location.origin).replace(/\/+$/, '');
+  }
+
+  function refreshAddresses() {
+    const root = apiRoot();
+    $('apiBase').textContent = root + '/';
+    for (const code of document.querySelectorAll('[data-snippet]')) {
+      code.textContent = root + code.dataset.snippet;
+    }
+  }
+
+  function authHeaders() {
+    return state.token ? { 'X-Admin-Token': state.token } : {};
+  }
+
+  async function api(path, options = {}) {
+    const response = await fetch(state.base + path, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeaders(),
+        ...(options.headers || {}),
+      },
+    });
+    if (response.status === 401) {
+      showTokenBar();
+      throw new Error('需要管理口令');
+    }
+    let data = null;
+    try { data = await response.json(); } catch { /* 非 JSON 响应 */ }
+    if (!response.ok) throw new Error(data?.error || `请求失败（HTTP ${response.status}）`);
+    return data;
+  }
+
+  function showTokenBar() {
+    $('tokenBar').hidden = false;
+    $('tokenInput').focus();
+  }
+
+  /* ---------- 渲染 ---------- */
+
+  function typeName(type) {
+    return TYPE_NAMES[type] || type || '其他';
+  }
+
+  function renderChips() {
+    const wrap = $('typeChips');
+    wrap.replaceChildren();
+    const types = state.meta?.types || [];
+    for (const entry of types) {
+      wrap.append(h('button', {
+        class: 'chip' + (state.type === entry.type ? ' active' : ''),
+        type: 'button',
+        onclick: () => {
+          state.type = state.type === entry.type ? '' : entry.type;
+          state.offset = 0;
+          $('typeFilter').value = state.type;
+          renderChips();
+          loadItems().catch(handleError);
+        },
+      }, h('span', { text: entry.name }), h('b', { text: entry.count })));
+    }
+  }
+
+  function renderTypeOptions(categories) {
+    const filter = $('typeFilter');
+    const editor = $('fType');
+    const keepFilter = filter.value;
+    filter.replaceChildren(h('option', { value: '', text: '全部分类' }));
+    editor.replaceChildren();
+    for (const entry of categories) {
+      filter.append(h('option', { value: entry.type, text: `${entry.name}（${entry.type}）` }));
+      editor.append(h('option', { value: entry.type, text: `${entry.name}（${entry.type}）` }));
+    }
+    filter.value = keepFilter;
+  }
+
+  function renderRows() {
+    const tbody = $('rows');
+    tbody.replaceChildren();
+    if (state.items.length === 0) {
+      tbody.append(h('tr', {}, h('td', {
+        class: 'empty-cell',
+        colspan: '5',
+        text: state.q || state.type ? '没有匹配的句子。' : '还没有句子，点「新增」或「导入」开始。',
+      })));
+      return;
+    }
+    for (const item of state.items) {
+      tbody.append(h('tr', {},
+        h('td', { class: 'col-id', text: item.id }),
+        h('td', {},
+          h('p', { class: 'sentence', text: item.hitokoto }),
+          h('p', { class: 'sub', text: `${item.length} 字` }),
+        ),
+        h('td', { class: 'col-from' },
+          item.from ? h('div', { class: 'from', text: item.from }) : h('div', { class: 'from', text: '—' }),
+          item.from_who ? h('div', { class: 'from-who', text: '— ' + item.from_who }) : null,
+        ),
+        h('td', { class: 'col-type' },
+          h('span', { class: 'badge t-' + item.type, text: typeName(item.type) }),
+        ),
+        h('td', { class: 'col-ops' },
+          h('div', { class: 'row-ops' },
+            h('button', { class: 'ghost small', type: 'button', text: '编辑', onclick: () => openEditor(item) }),
+            h('button', { class: 'ghost small danger', type: 'button', text: '删除', onclick: () => removeItem(item) }),
+          ),
+        ),
+      ));
+    }
+  }
+
+  function renderPager() {
+    const pages = Math.max(1, Math.ceil(state.total / state.limit));
+    const page = Math.floor(state.offset / state.limit) + 1;
+    $('pagerInfo').textContent = `共 ${state.total} 条 · 第 ${page} / ${pages} 页`;
+    $('prevBtn').disabled = state.offset === 0;
+    $('nextBtn').disabled = state.offset + state.items.length >= state.total;
+  }
+
+  function handleError(error) {
+    toast(error.message || '请求失败', 'error');
+  }
+
+  /* ---------- 数据 ---------- */
+
+  async function loadMeta() {
+    const meta = await api('/api/admin/meta');
+    state.meta = meta;
+    $('dataFile').textContent = meta.dataFile;
+    $('total').textContent = meta.total;
+    renderTypeOptions(meta.categories || []);
+    renderChips();
+    $('tokenToggle').hidden = !meta.tokenRequired || Boolean(state.token);
+    $('warnings').hidden = !(meta.warnings && meta.warnings.length);
+    if (meta.warnings && meta.warnings.length) {
+      $('warnings').textContent = `有 ${meta.warnings.length} 条数据提示：${meta.warnings[0]}`;
+    }
+    $('updatedHint').textContent = meta.tokenRequired ? '已启用管理口令' : '';
+  }
+
+  async function loadItems() {
+    const params = new URLSearchParams({
+      offset: String(state.offset),
+      limit: String(state.limit),
+      sort: 'id_desc',
+    });
+    if (state.q) params.set('q', state.q);
+    if (state.type) params.set('type', state.type);
+
+    const data = await api('/api/admin/items?' + params.toString());
+    if (data.items.length === 0 && data.total > 0 && state.offset > 0) {
+      state.offset = Math.max(0, Math.floor((data.total - 1) / state.limit) * state.limit);
+      return loadItems();
+    }
+    state.items = data.items;
+    state.total = data.total;
+    renderRows();
+    renderPager();
+  }
+
+  async function reloadAll() {
+    await Promise.all([loadMeta(), loadItems()]);
+  }
+
+  /* ---------- 编辑器 ---------- */
+
+  function openEditor(item) {
+    state.editingId = item ? item.id : null;
+    $('editorTitle').textContent = item ? `编辑 #${item.id}` : '新增句子';
+    $('fHitokoto').value = item ? item.hitokoto : '';
+    $('fType').value = item ? item.type : 'e';
+    $('fFrom').value = item ? item.from : '';
+    $('fWho').value = item && item.from_who ? item.from_who : '';
+    $('editorDialog').showModal();
+    setTimeout(() => $('fHitokoto').focus(), 30);
+  }
+
+  $('editorForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const payload = {
+      hitokoto: $('fHitokoto').value.trim(),
+      type: $('fType').value,
+      from: $('fFrom').value.trim(),
+      from_who: $('fWho').value.trim() || null,
+    };
+    if (!payload.hitokoto) { toast('句子不能为空', 'error'); return; }
+    const button = event.submitter || $('editorForm').querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      if (state.editingId) {
+        await api(`/api/admin/items/${state.editingId}`, { method: 'PUT', body: JSON.stringify(payload) });
+        toast('已更新');
+      } else {
+        await api('/api/admin/items', { method: 'POST', body: JSON.stringify(payload) });
+        toast('已添加');
+        state.offset = 0;
+      }
+      $('editorDialog').close();
+      await reloadAll();
+    } catch (error) {
+      handleError(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  async function removeItem(item) {
+    if (!confirm(`删除 #${item.id}「${item.hitokoto}」？\n句库会先备份为 .bak。`)) return;
+    try {
+      await api(`/api/admin/items/${item.id}`, { method: 'DELETE' });
+      toast('已删除');
+      await reloadAll();
+    } catch (error) {
+      handleError(error);
+    }
+  }
+
+  /* ---------- 导入 / 导出 ---------- */
+
+  $('addBtn').addEventListener('click', () => openEditor(null));
+
+  $('importBtn').addEventListener('click', () => {
+    $('importResult').hidden = true;
+    $('importResult').className = 'import-result';
+    $('importDialog').showModal();
+  });
+
+  $('importFile').addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      $('importText').value = await file.text();
+      toast('已读取文件，点「开始导入」确认');
+    } catch {
+      toast('读取文件失败', 'error');
+    }
+  });
+
+  $('importForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const raw = $('importText').value.trim();
+    const result = $('importResult');
+    if (!raw) { toast('先粘贴或选择要导入的 JSON', 'error'); return; }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (error) {
+      result.hidden = false;
+      result.className = 'import-result bad';
+      result.textContent = 'JSON 解析失败：' + error.message;
+      return;
+    }
+    const items = Array.isArray(parsed) ? parsed : parsed.items;
+    if (!Array.isArray(items)) {
+      result.hidden = false;
+      result.className = 'import-result bad';
+      result.textContent = '格式不对：需要数组，或 { "items": [...] }';
+      return;
+    }
+    const mode = $('importForm').querySelector('input[name="mode"]:checked').value;
+    if (mode === 'replace' && !confirm(`覆盖模式会用这 ${items.length} 条替换当前全部句子，确定？`)) return;
+
+    const button = event.submitter || $('importForm').querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const data = await api('/api/admin/import', { method: 'POST', body: JSON.stringify({ items, mode }) });
+      state.offset = 0;
+      result.hidden = false;
+      result.className = 'import-result';
+      const skipped = data.skipped || [];
+      result.textContent = `导入完成：新增 ${data.imported} 条，跳过 ${skipped.length} 条，现在共 ${data.total} 条。`
+        + (skipped.length ? ' 跳过原因：' + skipped.slice(0, 3).map((s) => `第 ${s.index + 1} 条 ${s.reason}`).join('；') : '');
+      await reloadAll();
+    } catch (error) {
+      result.hidden = false;
+      result.className = 'import-result bad';
+      result.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $('exportBtn').addEventListener('click', async () => {
+    try {
+      const response = await fetch(state.base + '/api/admin/export', { headers: authHeaders() });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || `导出失败（HTTP ${response.status}）`);
+      }
+      const blob = await response.blob();
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '').slice(0, 12);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `hitokoto-${stamp}.json`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+      toast('已导出 JSON');
+    } catch (error) {
+      handleError(error);
+    }
+  });
+
+  /* ---------- 交互 ---------- */
+
+  let searchTimer = null;
+  $('searchInput').addEventListener('input', (event) => {
+    clearTimeout(searchTimer);
+    const value = event.target.value.trim();
+    searchTimer = setTimeout(() => {
+      state.q = value;
+      state.offset = 0;
+      loadItems().catch(handleError);
+    }, 220);
+  });
+
+  $('typeFilter').addEventListener('change', (event) => {
+    state.type = event.target.value;
+    state.offset = 0;
+    renderChips();
+    loadItems().catch(handleError);
+  });
+
+  $('prevBtn').addEventListener('click', () => {
+    state.offset = Math.max(0, state.offset - state.limit);
+    loadItems().catch(handleError);
+  });
+
+  $('nextBtn').addEventListener('click', () => {
+    if (state.offset + state.items.length >= state.total) return;
+    state.offset += state.limit;
+    loadItems().catch(handleError);
+  });
+
+  $('tryBtn').addEventListener('click', async () => {
+    try {
+      const response = await fetch(apiRoot() + '/');
+      const data = await response.json();
+      const origin = [data.from, data.from_who].filter(Boolean).join(' · ');
+      $('tryResult').replaceChildren(
+        h('b', { text: '「' + data.hitokoto + '」' }),
+        document.createTextNode(origin ? ' —— ' + origin : ''),
+      );
+    } catch {
+      toast('调用失败，检查 API 是否在运行', 'error');
+    }
+  });
+
+  $('tokenBar').addEventListener('submit', (event) => {
+    event.preventDefault();
+    state.token = $('tokenInput').value.trim();
+    if (state.token) localStorage.setItem('hitokoto.token', state.token);
+    else localStorage.removeItem('hitokoto.token');
+    $('tokenBar').hidden = true;
+    toast('口令已保存');
+    reloadAll().catch(handleError);
+  });
+
+  $('tokenToggle').addEventListener('click', () => {
+    $('tokenBar').hidden = !$('tokenBar').hidden;
+    if (!$('tokenBar').hidden) $('tokenInput').focus();
+  });
+
+  $('baseBtn').addEventListener('click', () => {
+    const next = prompt('API 地址（例如 http://127.0.0.1:8787）', apiRoot());
+    if (!next) return;
+    localStorage.setItem('hitokoto.base', next.trim().replace(/\/+$/, ''));
+    location.reload();
+  });
+
+  $('reloadBtn').addEventListener('click', () => {
+    reloadAll().then(() => toast('已刷新')).catch(handleError);
+  });
+
+  document.addEventListener('click', (event) => {
+    const copySnippet = event.target.closest('[data-copy-snippet]');
+    if (copySnippet) {
+      copyText(copySnippet.closest('li').querySelector('code').textContent);
+      return;
+    }
+    const copyId = event.target.closest('[data-copy]');
+    if (copyId) copyText($(copyId.dataset.copy).textContent);
+  });
+
+  for (const button of document.querySelectorAll('[data-close]')) {
+    button.addEventListener('click', () => button.closest('dialog').close());
+  }
+  for (const dialog of document.querySelectorAll('dialog')) {
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+
+  /* ---------- 启动 ---------- */
+
+  if (FILE_PROTOCOL) {
+    $('baseBtn').hidden = false;
+    if (!localStorage.getItem('hitokoto.base')) {
+      $('dataFile').textContent = '本地文件模式，默认连接 http://127.0.0.1:8787';
+    }
+  }
+
+  refreshAddresses();
+  reloadAll().catch((error) => {
+    handleError(error);
+    $('dataFile').textContent = '连不上 API，请确认已运行 node server.js';
+    if (FILE_PROTOCOL) $('baseBtn').hidden = false;
+  });
+})();
+</script>
+</body>
+</html>

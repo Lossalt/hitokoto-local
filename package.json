@@ -1,0 +1,17 @@
+{
+  "name": "hitokoto-local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "本地维护的一言 API，兼容 hitokoto v1 返回格式",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "check": "node cli.js check",
+    "stats": "node cli.js stats"
+  }
+}
