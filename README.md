@@ -9,6 +9,7 @@
 - 句库改动按文件 mtime 自动热加载，写坏的 JSON 不会顶掉正在用的旧数据
 - 保存前自动备份为 `data/hitokoto.json.bak`
 - 支持 `c` 分类、`encode=text`、JSONP、`select`、`min_length`/`max_length`
+- 附带官方句子库导入脚本，自带限速，可以一次灌满 1 万多条
 - 25 项自动化测试，`npm test` 全绿
 
 ## 快速开始
@@ -150,6 +151,24 @@ node cli.js check     # 校验句库，有问题退出码为 1
 node cli.js stats     # 各分类条数（JSON）
 ```
 
+## 导入官方句子库
+
+`scripts/import-bundle.mjs` 会从 [hitokoto-osc/sentences-bundle](https://github.com/hitokoto-osc/sentences-bundle)（`https://sentences-bundle.hitokoto.cn/`）按分类拉取全部句子，按正文去重后合并进本地句库：
+
+```bash
+node scripts/import-bundle.mjs              # 在线拉取，每条请求间隔 1.2s
+node scripts/import-bundle.mjs --dry-run    # 只统计不写库
+node scripts/import-bundle.mjs --dir ./bundle   # 用已经下载好的 12 个 json
+node scripts/import-bundle.mjs --delay 2000 # 更慢一点
+```
+
+- 默认 1.2 秒一条请求、失败重试 3 次，不会密集打对方服务器
+- 句子包约 1.1 万条（去重后 1.06 万），`created_at` 会从 Unix 秒转成 ISO
+- 已存在的句子按正文跳过，不会覆盖你手改过的条目
+- 导入前自动把旧库备份成 `data/hitokoto.json.bak`
+
+句子内容来自一言社区贡献者，使用请遵循[一言的服务条款](https://hitokoto.cn/)与句子包仓库的许可；本项目只是把它们存到本地个人句库里。
+
 ## 接到博客里
 
 以 Sakurairo 之类的 WordPress 主题为例：后台「首页设置 → 一言」把一言 API 地址从 `https://v1.hitokoto.cn/` 换成 `http://<NAS 地址>:8787/` 即可；需要限定分类就填 `http://<NAS 地址>:8787/?c=i`。
@@ -170,8 +189,10 @@ hitokoto-local/
 │   ├── store.js        # 句库加载、热加载、写入、随机/列表/统计
 │   └── util.js         # 分类表、查询参数解析、uuid 派生
 ├── public/admin.html   # 管理后台（单文件，无构建）
+├── scripts/
+│   └── import-bundle.mjs  # 官方句子库导入（限速 + 去重）
 ├── cli.js              # 命令行增删查校验
-├── data/hitokoto.json  # 句库（36 条示例，直接改成自己的）
+├── data/hitokoto.json  # 句库（当前 10638 条）
 ├── docs/admin.png      # 管理页截图
 └── test/               # api.test.js / admin.test.js
 ```

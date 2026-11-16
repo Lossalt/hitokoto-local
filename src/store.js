@@ -30,6 +30,13 @@ function text(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/** 官方句子包里 created_at 是 Unix 秒，这里统一成 ISO；认不出来的原样保留。 */
+function normalizeCreatedAt(value) {
+  const raw = text(value);
+  if (/^\d{9,10}$/.test(raw)) return new Date(Number(raw) * 1000).toISOString();
+  return raw;
+}
+
 /**
  * 校验新增 / 编辑时传入的字段。patch 为 undefined 时直接报错，
  * base 用于 PATCH 语义：没传的字段沿用原值。
@@ -125,7 +132,7 @@ function normalizeItems(list, fallbackCreatedAt) {
       creator_uid: Number.isInteger(raw.creator_uid) ? raw.creator_uid : 0,
       reviewer: Number.isInteger(raw.reviewer) ? raw.reviewer : 0,
       commit_from: text(raw.commit_from) || 'local',
-      created_at: text(raw.created_at) || fallbackCreatedAt,
+      created_at: normalizeCreatedAt(raw.created_at) || fallbackCreatedAt,
       length: codePointLength(hitokoto),
       extras,
     });
@@ -399,7 +406,7 @@ export class HitokotoStore {
    * mode=merge：逐条校验后追加，重复/非法条目跳过并返回原因；
    * mode=replace：先整体校验，任何一条不合法就整批拒绝，避免丢数据。
    */
-  importItems(list, mode = 'merge') {
+  importItems(list, mode = 'merge', { creator = 'local', commit_from = 'local' } = {}) {
     if (!Array.isArray(list) || list.length === 0) {
       throw new HttpError(400, '导入内容应为非空数组');
     }
@@ -423,11 +430,11 @@ export class HitokotoStore {
             ...fields,
             id: index + 1,
             uuid: text(raw.uuid) || randomUUID(),
-            creator: text(raw.creator) || 'local',
+            creator: text(raw.creator) || creator,
             creator_uid: 0,
             reviewer: 0,
-            commit_from: 'local',
-            created_at: text(raw.created_at) || new Date().toISOString(),
+            commit_from: text(raw.commit_from) || commit_from,
+            created_at: normalizeCreatedAt(raw.created_at) || new Date().toISOString(),
             length: codePointLength(fields.hitokoto),
             extras: {},
           });
@@ -461,11 +468,11 @@ export class HitokotoStore {
           ...fields,
           id: this.#nextId() + created.length,
           uuid: text(raw.uuid) || randomUUID(),
-          creator: text(raw.creator) || 'local',
+          creator: text(raw.creator) || creator,
           creator_uid: 0,
           reviewer: 0,
-          commit_from: 'local',
-          created_at: text(raw.created_at) || new Date().toISOString(),
+          commit_from: text(raw.commit_from) || commit_from,
+          created_at: normalizeCreatedAt(raw.created_at) || new Date().toISOString(),
           length: codePointLength(fields.hitokoto),
           extras: {},
         });
