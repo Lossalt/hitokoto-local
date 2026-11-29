@@ -34,3 +34,17 @@ jobs:
           curl -fsS http://127.0.0.1:8787/api/admin/meta | head -c 200
           docker logs hk 2>&1 | tail -20
           docker rm -f hk
+
+      - name: Compose 一键启动
+        run: |
+          set -eux
+          cp .env.example .env
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8787/healthz && break || sleep 1
+          done
+          curl -fsS http://127.0.0.1:8787/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/admin)" = "200"
+          docker compose ps
+          docker compose logs --tail=20
+          docker compose down
