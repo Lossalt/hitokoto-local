@@ -1,0 +1,36 @@
+name: docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: 构建镜像
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: hitokoto-local:ci
+
+      - name: 冒烟测试
+        run: |
+          set -eux
+          docker run -d --name hk -p 8787:8787 -e PUID=1000 -e PGID=1000 hitokoto-local:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8787/healthz && break || sleep 1
+          done
+          curl -fsS http://127.0.0.1:8787/healthz
+          curl -fsS "http://127.0.0.1:8787/?encode=text"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/admin)" = "200"
+          curl -fsS http://127.0.0.1:8787/api/admin/meta | head -c 200
+          docker logs hk 2>&1 | tail -20
+          docker rm -f hk
