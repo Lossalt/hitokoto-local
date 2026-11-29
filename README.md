@@ -10,6 +10,7 @@
 - 保存前自动备份为 `data/hitokoto.json.bak`
 - 支持 `c` 分类、`encode=text`、JSONP、`select`、`min_length`/`max_length`
 - 附带官方句子库导入脚本，自带限速，可以一次灌满 1 万多条
+- 自带 `docker-compose.yml`，`docker compose up -d --build` 一条命令拉起，句库挂载在 `./data`
 - 25 项自动化测试，`npm test` 全绿
 
 ## 快速开始
@@ -24,6 +25,27 @@ npm start            # 默认 0.0.0.0:8787
 | --- | --- |
 | http://127.0.0.1:8787/admin | 管理后台 |
 | http://127.0.0.1:8787/ | 一言 API |
+
+## Docker / Compose 一键启动
+
+镜像基于 `node:22-alpine`，项目零依赖，构建很快；句库通过 `./data` 挂载进容器，容器重建不丢，宿主机改了也会热加载。
+
+```bash
+cd hitokoto-local
+cp .env.example .env        # 可选：改端口、PUID/PGID、管理口令
+docker compose up -d --build
+```
+
+起来之后管理页还是 `http://<主机>:8787/admin`，接口还是 `http://<主机>:8787/`。
+
+- **换端口**：`.env` 里改 `HITOKOTO_PORT=8080`，再 `docker compose up -d`
+- **让宿主机直接编辑句库**：`.env` 里把 `PUID` / `PGID` 改成 `id -u` / `id -g` 的输出；容器启动时会按这个属主整理 `data/`。不匹配也能跑，只是生成的文件可能要用 `sudo` 才能改
+- **管理口令**：`.env` 里设 `ADMIN_TOKEN=...`；留空表示不设防，别把端口直接暴露到公网
+- **首次启动**：`./data` 是空目录时会从镜像内置句库复制一份，不会因为缺文件启动失败
+- **升级 / 停止 / 日志**：`git pull && docker compose up -d --build`、`docker compose down`、`docker compose logs -f`
+- 改完 compose 可以先 `docker compose config` 看渲染结果
+
+> `docker compose` 需要当前用户在 `docker` 组里，或者命令前加 `sudo`。
 
 ## 管理页
 
@@ -173,6 +195,8 @@ node scripts/import-bundle.mjs --delay 2000 # 更慢一点
 
 以 Sakurairo 之类的 WordPress 主题为例：后台「首页设置 → 一言」把一言 API 地址从 `https://v1.hitokoto.cn/` 换成 `http://<NAS 地址>:8787/` 即可；需要限定分类就填 `http://<NAS 地址>:8787/?c=i`。
 
+如果博客自己也跑在 Docker 里，别写 `127.0.0.1`（那指博客容器自己），用 NAS 的局域网地址；和本项目放在同一个 compose 网络里的话，也可以直接用服务名 `http://hitokoto:8787/`。
+
 ## 直接双击打开管理页
 
 `public/admin.html` 也可以直接用浏览器打开（`file://`），默认连 `127.0.0.1:8787`，右上角「改 API 地址」可以换端口/主机。正常用还是建议走 `http://127.0.0.1:8787/admin`，没有跨域和地址问题。
@@ -191,6 +215,10 @@ hitokoto-local/
 ├── public/admin.html   # 管理后台（单文件，无构建）
 ├── scripts/
 │   └── import-bundle.mjs  # 官方句子库导入（限速 + 去重）
+├── Dockerfile           # 运行镜像（node:22-alpine，零依赖）
+├── docker-compose.yml  # 一键启动：端口、./data 挂载、健康检查
+├── .env.example        # 端口 / PUID / PGID / 管理口令
+├── docker/entrypoint.sh  # 首次填库、按 PUID 降权运行
 ├── cli.js              # 命令行增删查校验
 ├── data/hitokoto.json  # 句库（当前 10638 条）
 ├── docs/admin.png      # 管理页截图

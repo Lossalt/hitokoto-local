@@ -1,0 +1,58 @@
+# 本地一言 · Docker Compose
+#
+# 一句命令拉起（在仓库目录里）：
+#   docker compose up -d --build
+#
+# 需要改端口 / 用户 / 管理口令时：
+#   cp .env.example .env
+#   # 编辑 .env，把 PUID/PGID 改成 `id -u` 和 `id -g` 的结果
+#   docker compose up -d --build
+#
+# 管理页： http://<主机>:8787/admin
+# 接口：   http://<主机>:8787/
+# 句库：   ./data/hitokoto.json（宿主机直接可见，改动热加载）
+
+services:
+  hitokoto:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hitokoto-local:latest
+    container_name: hitokoto-local
+    restart: unless-stopped
+    init: true
+
+    ports:
+      - "${HITOKOTO_PORT:-8787}:8787"
+
+    environment:
+      TZ: "${TZ:-Asia/Shanghai}"
+      # 容器内固定监听 8787，对外端口由 HITOKOTO_PORT 决定
+      PORT: "8787"
+      HOST: "0.0.0.0"
+      DATA_FILE: /app/data/hitokoto.json
+      # 容器写文件的用户；和宿主机 ./data 的属主保持一致才能直接编辑
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      # 留空 = 管理接口不设口令；暴露到公网前务必设置
+      ADMIN_TOKEN: "${ADMIN_TOKEN:-}"
+
+    volumes:
+      # 句库和备份都落在这个目录，容器重建不丢数据
+      - ./data:/app/data
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+    security_opt:
+      - no-new-privileges:true
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

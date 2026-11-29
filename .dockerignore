@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+.env.*
+node_modules
+docs
+test
+*.md
+data/*.bak
+data/*.tmp
